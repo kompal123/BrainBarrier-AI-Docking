@@ -1,0 +1,27 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt
+
+
+def ensure_dirs(*paths: Path) -> None:
+    for path in paths:
+        path.mkdir(parents=True, exist_ok=True)
+
+
+def save_fig(path: Path, dpi: int = 180) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(path, dpi=dpi, bbox_inches="tight")
+    plt.close()
+
+
+def require_package(import_name: str, install_hint: str) -> None:
+    try:
+        __import__(import_name)
+    except ImportError as exc:
+        raise ImportError(f"Missing required package '{import_name}'. Install with: {install_hint}") from exc

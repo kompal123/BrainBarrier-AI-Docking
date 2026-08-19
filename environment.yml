@@ -1,0 +1,17 @@
+name: cns-drug-discovery
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pandas
+  - numpy
+  - scipy
+  - scikit-learn
+  - matplotlib
+  - seaborn
+  - rdkit
+  - joblib
+  - pip
+  - pip:
+      - PyTDC
+      - shap
