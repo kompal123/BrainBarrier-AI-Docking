@@ -217,7 +217,7 @@ Example smoke-test BBB benchmark:
 
 These numbers are only a code validation check. Use the BBBP results above as the current project benchmark.
 
-## Docking Story
+## Docking
 
 The docking stage is included after ML ranking because BBB permeability alone is not enough for CNS drug discovery. A molecule may cross the BBB but still be biologically uninteresting if it has no plausible interaction with a disease-relevant CNS target.
 
@@ -310,7 +310,7 @@ Detailed docking instructions are written here:
 
 The generated `docking/results/` pose and log files are treated as local analysis outputs. The GitHub-facing score table is saved under `docs/tables/`.
 
-## Portfolio Story
+## Project Overview
 
 This project shows:
 
