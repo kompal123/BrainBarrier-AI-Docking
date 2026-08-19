@@ -1,0 +1,3 @@
+target,gene,disease_context,pdb_id,co_crystal_ligand,why
+acetylcholinesterase,ACHE,Alzheimer disease / cholinergic neurotransmission,4EY7,donepezil,Human AChE structure with donepezil; useful for CNS cognition-oriented examples.
+monoamine oxidase B,MAOB,Parkinson disease / neurodegeneration,2V5Z,safinamide,Human MAO-B structure with safinamide; common CNS docking benchmark.

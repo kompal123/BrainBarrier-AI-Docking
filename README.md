@@ -196,11 +196,36 @@ These numbers are only a code validation check. Use the BBBP results above as th
 
 ## Optional Docking
 
-`src/docking.py` writes:
+Docking is included as a target-specific extension after BBB prediction and CNS ranking. It does not prove BBB permeability; it asks whether the top BBB-permeable/CNS-like candidates may fit a selected CNS protein pocket.
+
+Recommended CNS targets:
+
+| Target | Gene | PDB | Co-crystal ligand | Context |
+|---|---|---|---|---|
+| Acetylcholinesterase | `ACHE` | `4EY7` | donepezil | Alzheimer/cholinergic signaling |
+| Monoamine oxidase B | `MAOB` | `2V5Z` | safinamide | Parkinson/neurodegeneration |
+
+Generate docking inputs:
+
+```bash
+python src/docking.py --top-n 20 --target-pdb-id 4EY7
+```
+
+This exports 3D SDF ligands for the top-ranked compounds:
+
+[docs/tables/docking_ligand_manifest.csv](docs/tables/docking_ligand_manifest.csv)
+
+It also creates target and AutoDock Vina command templates:
+
+[docs/tables/recommended_cns_docking_targets.csv](docs/tables/recommended_cns_docking_targets.csv)
+
+[docs/tables/docking_vina_command_templates.csv](docs/tables/docking_vina_command_templates.csv)
+
+Detailed docking instructions are written here:
 
 [docking/DOCKING_RUNBOOK.md](docking/DOCKING_RUNBOOK.md)
 
-Docking is optional because BBB permeability and ADMET ranking are ligand-property tasks. A future extension can dock top-ranked CNS candidates against a CNS target protein using AutoDock Vina.
+To run actual docking, prepare the receptor `.pdbqt`, convert generated ligand `.sdf` files to `.pdbqt`, set the binding-box center from the co-crystal ligand, and run AutoDock Vina. Docking scores can then be merged back into the ranked candidate table.
 
 ## Portfolio Story
 
