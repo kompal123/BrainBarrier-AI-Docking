@@ -5,6 +5,8 @@ scikit-learn
 matplotlib
 seaborn
 rdkit
+openbabel
+vina
 setuptools<81
 PyTDC
 shap

@@ -10,6 +10,8 @@ data/*/*.pkl
 models/
 results/
 docking/results/
+docking/proteins/*.pdb
+docking/proteins/*.txt
 docking/ligands/*.pdbqt
 docking/proteins/*.pdbqt
 

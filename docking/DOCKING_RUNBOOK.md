@@ -45,6 +45,16 @@ results/tables/docking_vina_command_templates.csv
 
 ## Manual Protein Preparation
 
+The reproducible setup script prepares a first-pass `4EY7` receptor and converts ligands:
+
+```bash
+bash workflows/prepare_docking_inputs.sh
+```
+
+Under the hood, it downloads `4EY7` from RCSB PDB, keeps chain A protein atoms, uses donepezil (`E20`) to define the grid center, and converts the receptor/ligands to PDBQT with Open Babel.
+
+For a publication-grade docking protocol, inspect and refine receptor preparation manually:
+
 1. Download the target structure from RCSB PDB.
 2. Remove crystallographic waters unless biologically required.
 3. Keep important cofactors if needed, for example FAD for MAO-B.
@@ -68,21 +78,28 @@ obabel docking/ligands/candidate_001.sdf \
 
 ## AutoDock Vina
 
-Use the co-crystal ligand coordinates to set the box center. The generated command table uses placeholder coordinates:
+For `4EY7`, the default grid is centered on the donepezil co-crystal ligand (`E20`, chain A):
 
 ```bash
 vina --receptor docking/proteins/4EY7.pdbqt \
      --ligand docking/ligands/candidate_001.pdbqt \
-     --center_x 0 --center_y 0 --center_z 0 \
-     --size_x 20 --size_y 20 --size_z 20 \
-     --out docking/results/candidate_001_4EY7_out.pdbqt \
-     --log docking/results/candidate_001_4EY7_vina.log
+     --center_x -14.108 --center_y -43.833 --center_z 27.670 \
+     --size_x 24 --size_y 24 --size_z 24 \
+     --exhaustiveness 8 --num_modes 5 \
+     --out docking/results/candidate_001_4EY7_out.pdbqt
+```
+
+Run all prepared ligand PDBQT files with:
+
+```bash
+bash workflows/run_ache_docking.sh
 ```
 
 After docking, merge Vina scores with:
 
 ```text
 results/tables/ranked_cns_candidates.csv
+results/tables/vina_docking_scores.csv
 ```
 
 Final portfolio story:

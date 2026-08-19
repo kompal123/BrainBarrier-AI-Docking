@@ -208,7 +208,7 @@ Recommended CNS targets:
 Generate docking inputs:
 
 ```bash
-python src/docking.py --top-n 20 --target-pdb-id 4EY7
+bash workflows/prepare_docking_inputs.sh
 ```
 
 This exports 3D SDF ligands for the top-ranked compounds:
@@ -221,11 +221,40 @@ It also creates target and AutoDock Vina command templates:
 
 [docs/tables/docking_vina_command_templates.csv](docs/tables/docking_vina_command_templates.csv)
 
+Run AChE docking:
+
+```bash
+bash workflows/run_ache_docking.sh
+```
+
+Current AChE docking results against `4EY7` used a grid centered on the donepezil co-crystal ligand (`E20`, chain A):
+
+```text
+center_x = -14.108
+center_y = -43.833
+center_z =  27.670
+box size = 24 x 24 x 24 Angstrom
+```
+
+Top docking scores:
+
+| Ligand | Best Vina affinity |
+|---|---:|
+| `candidate_020` | -11.100 kcal/mol |
+| `candidate_018` | -10.660 kcal/mol |
+| `candidate_011` | -10.610 kcal/mol |
+| `candidate_009` | -10.520 kcal/mol |
+| `candidate_006` | -10.470 kcal/mol |
+
+Full docking score table:
+
+[docs/tables/vina_docking_scores.csv](docs/tables/vina_docking_scores.csv)
+
 Detailed docking instructions are written here:
 
 [docking/DOCKING_RUNBOOK.md](docking/DOCKING_RUNBOOK.md)
 
-To run actual docking, prepare the receptor `.pdbqt`, convert generated ligand `.sdf` files to `.pdbqt`, set the binding-box center from the co-crystal ligand, and run AutoDock Vina. Docking scores can then be merged back into the ranked candidate table.
+The generated `docking/results/` pose and log files are treated as local analysis outputs. The GitHub-facing score table is saved under `docs/tables/`.
 
 ## Portfolio Story
 
