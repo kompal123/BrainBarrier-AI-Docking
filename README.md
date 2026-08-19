@@ -1,21 +1,44 @@
 # BrainBarrier-AI-Docking
 
-Machine learning pipeline for predicting whether small molecules can cross the blood-brain barrier, then prioritizing CNS-like candidates using ADMET endpoints and medicinal chemistry filters.
+Machine learning and docking pipeline for prioritizing small molecules that are likely to cross the blood-brain barrier and show plausible binding against a CNS-relevant protein target.
+
+The central idea is to connect ligand-based machine learning with structure-based docking:
+
+```text
+chemical structure
+-> BBB permeability prediction
+-> CNS drug-likeness filtering
+-> interpretable ML feature analysis
+-> candidate ranking
+-> molecular docking against a CNS target
+-> final prioritized compounds
+```
 
 ## Objective
 
-Develop a classification model that predicts BBB permeability from molecular structure:
+Develop a classification model that predicts BBB permeability from molecular structure, then use the best-ranked BBB/CNS-like molecules for target-specific docking:
 
 ```text
-SMILES
--> RDKit descriptors + Morgan fingerprints
+SMILES compounds
+-> RDKit physicochemical descriptors + Morgan fingerprints
 -> BBB permeability classifier
--> SHAP/feature interpretation
--> CNS drug-likeness filter
--> ADMET endpoint models
+-> SHAP / feature-importance interpretation
+-> CNS medicinal chemistry filter
 -> ranked CNS candidate list
--> optional docking stage
+-> 3D ligand generation
+-> AutoDock Vina docking against AChE / 4EY7
+-> docking score table
 ```
+
+## What This Project Does
+
+This project starts from compound SMILES and asks two linked drug-discovery questions.
+
+First, can the compound plausibly cross the blood-brain barrier? To answer this, the pipeline trains supervised machine learning models on the BBBP/Martins BBB permeability dataset using RDKit descriptors and Morgan fingerprints. The model learns structural and physicochemical signals associated with BBB penetration, including hydrogen bonding capacity, polarity, lipophilicity, and molecular substructures.
+
+Second, among the compounds predicted to be CNS-relevant, which ones may also bind a meaningful brain-related protein target? To answer this, the pipeline takes the top-ranked BBB/CNS candidates, generates 3D ligand structures, converts them to docking format, prepares an acetylcholinesterase receptor from PDB `4EY7`, and runs AutoDock Vina. This creates a final score table that combines ML-based BBB prioritization with structure-based target binding evidence.
+
+The result is a portfolio-style CNS discovery workflow rather than a single isolated classifier.
 
 ## Datasets
 
@@ -194,9 +217,20 @@ Example smoke-test BBB benchmark:
 
 These numbers are only a code validation check. Use the BBBP results above as the current project benchmark.
 
-## Optional Docking
+## Docking Story
 
-Docking is included as a target-specific extension after BBB prediction and CNS ranking. It does not prove BBB permeability; it asks whether the top BBB-permeable/CNS-like candidates may fit a selected CNS protein pocket.
+The docking stage is included after ML ranking because BBB permeability alone is not enough for CNS drug discovery. A molecule may cross the BBB but still be biologically uninteresting if it has no plausible interaction with a disease-relevant CNS target.
+
+Here, docking is used as a second prioritization layer:
+
+```text
+high BBB probability + CNS rule pass + favorable docking score
+= stronger CNS lead-like candidate
+```
+
+Docking does not prove BBB permeability, and it does not prove experimental binding. Instead, it provides a structure-based hypothesis: whether a top ML-ranked compound can fit into a known CNS target binding pocket with favorable predicted affinity.
+
+For the implemented example, the project docks the top-ranked candidates against human acetylcholinesterase (`ACHE`) using PDB structure `4EY7`. This receptor is useful for a CNS portfolio project because acetylcholinesterase is a well-known neurological target, and `4EY7` contains the approved CNS drug donepezil as a co-crystallized ligand. The donepezil pocket gives a biologically interpretable docking box instead of an arbitrary grid.
 
 Recommended CNS targets:
 
@@ -205,13 +239,26 @@ Recommended CNS targets:
 | Acetylcholinesterase | `ACHE` | `4EY7` | donepezil | Alzheimer/cholinergic signaling |
 | Monoamine oxidase B | `MAOB` | `2V5Z` | safinamide | Parkinson/neurodegeneration |
 
+Docking workflow:
+
+```text
+ranked BBB/CNS candidates
+-> top 20 SMILES
+-> RDKit 3D conformer generation
+-> SDF ligand files
+-> Open Babel PDBQT conversion
+-> 4EY7 receptor preparation
+-> Vina docking in the donepezil pocket
+-> docking score table
+```
+
 Generate docking inputs:
 
 ```bash
 bash workflows/prepare_docking_inputs.sh
 ```
 
-This exports 3D SDF ligands for the top-ranked compounds:
+This exports 3D SDF ligands for the top-ranked compounds and converts them to docking-ready PDBQT files locally:
 
 [docs/tables/docking_ligand_manifest.csv](docs/tables/docking_ligand_manifest.csv)
 
@@ -227,7 +274,7 @@ Run AChE docking:
 bash workflows/run_ache_docking.sh
 ```
 
-Current AChE docking results against `4EY7` used a grid centered on the donepezil co-crystal ligand (`E20`, chain A):
+Current AChE docking results against `4EY7` used a grid centered on the donepezil co-crystal ligand (`E20`, chain A). This means the candidate compounds were docked into the same binding region occupied by a known CNS-active acetylcholinesterase inhibitor:
 
 ```text
 center_x = -14.108
@@ -250,6 +297,13 @@ Full docking score table:
 
 [docs/tables/vina_docking_scores.csv](docs/tables/vina_docking_scores.csv)
 
+Interpretation:
+
+- More negative Vina scores suggest more favorable predicted binding in the selected pocket.
+- `candidate_020`, `candidate_018`, and `candidate_011` are the strongest docking hits in this run.
+- These compounds should be treated as computational hypotheses, not validated drugs.
+- The strongest next improvement would be redocking donepezil as a positive control and comparing candidate poses against the co-crystal ligand.
+
 Detailed docking instructions are written here:
 
 [docking/DOCKING_RUNBOOK.md](docking/DOCKING_RUNBOOK.md)
@@ -267,7 +321,9 @@ This project shows:
 - CNS medicinal chemistry filtering
 - multitask ADMET endpoint screening
 - ranked candidate prioritization
-- optional structure-based docking extension
+- structure-based docking against a CNS target
+- reproducible ligand/receptor preparation scripts
+- ML plus docking integration for drug-discovery storytelling
 
 ## References
 
