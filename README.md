@@ -1,4 +1,4 @@
-# CNS Drug Discovery: BBB Permeability And ADMET Ranking
+# BrainBarrier-AI-Docking
 
 Machine learning pipeline for predicting whether small molecules can cross the blood-brain barrier, then prioritizing CNS-like candidates using ADMET endpoints and medicinal chemistry filters.
 
