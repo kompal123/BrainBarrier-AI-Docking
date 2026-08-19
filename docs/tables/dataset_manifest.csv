@@ -1,0 +1,2 @@
+endpoint,dataset,task,n_compounds,path
+BBB,MoleculeNet_BBBP_DeepChem,classification,1975,data/BBB/BBB_clean.csv

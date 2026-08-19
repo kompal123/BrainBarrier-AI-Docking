@@ -5,6 +5,7 @@ scikit-learn
 matplotlib
 seaborn
 rdkit
+setuptools<81
 PyTDC
 shap
 joblib

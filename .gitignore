@@ -1,8 +1,10 @@
 .DS_Store
+.cache/
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 
+data/*.tab
 data/*/*.csv
 data/*/*.pkl
 models/

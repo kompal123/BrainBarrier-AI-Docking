@@ -1,9 +1,17 @@
 from __future__ import annotations
 
+import os
 import warnings
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+MPL_CACHE_DIR = PROJECT_ROOT / ".cache" / "matplotlib"
+MPL_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+os.environ.setdefault("MPLCONFIGDIR", str(MPL_CACHE_DIR))
 
 import joblib
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 import seaborn as sns
 from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
@@ -67,7 +75,7 @@ def plot_benchmark(summary: pd.DataFrame) -> None:
     fig, ax = plt.subplots(figsize=(7, 4.2))
     sns.barplot(data=summary, x="roc_auc_mean", y="model", ax=ax, color="#457b9d")
     ax.set_xlim(0, 1)
-    ax.set_xlabel("5-fold ROC-AUC")
+    ax.set_xlabel("3-fold ROC-AUC")
     ax.set_ylabel("Model")
     ax.set_title("BBB permeability model benchmark")
     save_fig(FIGURE_DIR / "bbb_model_benchmark.png")
@@ -119,6 +127,9 @@ def explain_model(model, X, y) -> pd.DataFrame:
         if isinstance(values, list):
             importance = abs(values[1]).mean(axis=0)
         else:
+            values = np.asarray(values)
+            if values.ndim == 3:
+                values = values[:, :, 1]
             importance = abs(values).mean(axis=0)
         method = "shap_tree_explainer"
     except Exception as exc:
@@ -129,6 +140,7 @@ def explain_model(model, X, y) -> pd.DataFrame:
             result = permutation_importance(model, X, y, n_repeats=2, random_state=RANDOM_STATE, n_jobs=1)
             importance = result.importances_mean
             method = f"permutation_importance_fallback:{exc.__class__.__name__}"
+    importance = np.asarray(importance).reshape(-1)
     out = pd.DataFrame({"feature": X.columns, "importance": importance, "method": method}).sort_values("importance", ascending=False)
     out.to_csv(TABLE_DIR / "bbb_feature_importance.csv", index=False)
     top = out.head(20).sort_values("importance")

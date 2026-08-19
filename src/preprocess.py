@@ -32,6 +32,8 @@ DEMO_BBB = [
     ("CN(C)CCC=C1C2=CC=CC=C2CCC3=CC=CC=C31", 1),
 ]
 
+MOLECULENET_BBBP_URL = "https://deepchemdata.s3-us-west-1.amazonaws.com/datasets/BBBP.csv"
+
 
 def demo_dataset() -> pd.DataFrame:
     return pd.DataFrame(DEMO_BBB, columns=["Drug", "Y"])
@@ -52,13 +54,18 @@ def load_tdc_dataset(module_name: str, dataset_name: str) -> pd.DataFrame:
     return data.get_data()
 
 
+def load_moleculenet_bbbp() -> pd.DataFrame:
+    print("Falling back to MoleculeNet/DeepChem BBBP CSV")
+    return pd.read_csv(MOLECULENET_BBBP_URL)
+
+
 def standardize_columns(df: pd.DataFrame) -> pd.DataFrame:
     rename = {}
     for col in df.columns:
         low = col.lower()
         if low in {"drug", "smiles", "canonical_smiles", "x"}:
             rename[col] = "Drug"
-        elif low in {"y", "label", "target"}:
+        elif low in {"y", "label", "target", "p_np"}:
             rename[col] = "Y"
     df = df.rename(columns=rename)
     if "Drug" not in df or "Y" not in df:
@@ -83,19 +90,31 @@ def main() -> None:
         ensure_dirs(out_dir)
         raw_path = out_dir / f"{endpoint}_tdc_raw.csv"
         clean_path = out_dir / f"{endpoint}_clean.csv"
+        source = spec["name"]
         if args.demo:
             print("Creating bundled BBB smoke-test dataset")
             raw = demo_dataset()
+            source = "bundled_demo"
         else:
             print(f"Loading {endpoint}: {spec['name']}")
-            raw = load_tdc_dataset(spec["tdc_module"], spec["name"])
+            try:
+                raw = load_tdc_dataset(spec["tdc_module"], spec["name"])
+            except BaseException as exc:
+                if isinstance(exc, KeyboardInterrupt):
+                    raise
+                if endpoint != "BBB":
+                    print(f"Skipping optional endpoint {endpoint}; TDC download failed: {exc}")
+                    continue
+                print(f"TDC BBB_Martins download failed: {exc}")
+                raw = load_moleculenet_bbbp()
+                source = "MoleculeNet_BBBP_DeepChem"
         raw.to_csv(raw_path, index=False)
         clean = standardize_columns(raw)
         clean.to_csv(clean_path, index=False)
         manifest_rows.append(
             {
                 "endpoint": endpoint,
-                "tdc_name": spec["name"],
+                "dataset": source,
                 "task": spec["task"],
                 "n_compounds": clean.shape[0],
                 "path": str(clean_path.relative_to(DATA_DIR.parent)),

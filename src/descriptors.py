@@ -8,9 +8,10 @@ from utils import require_package
 
 def _rdkit():
     require_package("rdkit", "conda install -c conda-forge rdkit")
-    from rdkit import Chem
+    from rdkit import Chem, RDLogger
     from rdkit.Chem import Crippen, Descriptors, Lipinski, rdMolDescriptors
 
+    RDLogger.DisableLog("rdApp.warning")
     return Chem, Crippen, Descriptors, Lipinski, rdMolDescriptors
 
 

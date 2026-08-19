@@ -19,18 +19,18 @@ SMILES
 
 ## Datasets
 
-The intended full-data workflow uses public datasets from Therapeutics Data Commons:
+The intended full-data workflow uses public ADMET datasets from Therapeutics Data Commons. For the main BBB endpoint, the loader also includes a robust fallback to the canonical MoleculeNet/DeepChem BBBP CSV if the TDC Dataverse mirror is unavailable.
 
 | Endpoint | TDC dataset | Task | Purpose |
 |---|---|---|---|
-| BBB | `BBB_Martins` | classification | blood-brain barrier permeability |
+| BBB | `BBB_Martins` / MoleculeNet `BBBP` fallback | classification | blood-brain barrier permeability |
 | CYP2D6 | `CYP2D6_Veith` | classification | metabolism liability |
 | CYP3A4 | `CYP3A4_Veith` | classification | metabolism liability |
 | DILI | `DILI` | classification | liver toxicity |
 | hERG | `hERG` | classification | cardiotoxicity liability |
 | Solubility | `Solubility_AqSolDB` | regression | aqueous solubility |
 
-The repository also includes a tiny bundled BBB smoke-test mode so the code can be verified without downloading datasets.
+`BBB_Martins` and MoleculeNet `BBBP` describe the same Martins et al. BBB penetration task: binary labels from SMILES for penetration/non-penetration. The repository also includes a tiny bundled BBB smoke-test mode so the code can be verified without downloading datasets.
 
 ## Project Structure
 
@@ -134,9 +134,45 @@ bash workflows/run_demo_smoke_test.sh
 
 The smoke test runs on a tiny bundled BBB example set and is not intended as the scientific benchmark.
 
-## Current Validation
+## Current BBBP Results
 
-The local smoke test successfully ran:
+The real-data run used MoleculeNet/DeepChem `BBBP.csv` after the TDC Dataverse mirror returned an HTML/error response for `BBB_Martins`.
+
+Dataset:
+
+| Endpoint | Dataset | Compounds |
+|---|---|---:|
+| BBB permeability | MoleculeNet/DeepChem `BBBP` | 1,975 |
+
+Cross-validation benchmark:
+
+| Model | ROC-AUC | PR-AUC | Balanced Accuracy | F1 |
+|---|---:|---:|---:|---:|
+| Extra trees | 0.931 | 0.974 | 0.835 | 0.936 |
+| Random forest | 0.925 | 0.972 | 0.840 | 0.924 |
+| Logistic regression | 0.861 | 0.935 | 0.787 | 0.897 |
+
+Held-out test performance for the selected model:
+
+| Model | Accuracy | Balanced Accuracy | F1 | ROC-AUC | PR-AUC | Test Compounds |
+|---|---:|---:|---:|---:|---:|---:|
+| Extra trees | 0.896 | 0.820 | 0.934 | 0.924 | 0.971 | 395 |
+
+![BBB model benchmark](docs/figures/bbb_model_benchmark.png)
+
+![BBB confusion matrix](docs/figures/bbb_confusion_matrix.png)
+
+![BBB feature importance](docs/figures/bbb_feature_importance.png)
+
+The SHAP/feature-importance output highlights structural fingerprints together with interpretable physicochemical properties such as hydrogen bond donors and acceptors, which are biologically relevant for passive BBB penetration.
+
+The CNS filter identified 1,238 candidate-like molecules from the BBBP compound set using BBB probability plus CNS medicinal chemistry rules. Ranked candidates are available here:
+
+[docs/tables/ranked_cns_candidates.csv](docs/tables/ranked_cns_candidates.csv)
+
+## Smoke Test
+
+The smoke test successfully runs:
 
 ```text
 preprocess.py --demo
@@ -148,7 +184,7 @@ ranking.py
 docking.py
 ```
 
-Smoke-test BBB benchmark:
+Example smoke-test BBB benchmark:
 
 | Model | ROC-AUC | Balanced Accuracy | F1 |
 |---|---:|---:|---:|
@@ -156,13 +192,7 @@ Smoke-test BBB benchmark:
 | Extra trees | 0.750 | 0.847 | 0.849 |
 | Logistic regression | 0.731 | 0.597 | 0.586 |
 
-![BBB model benchmark](docs/figures/bbb_model_benchmark.png)
-
-![BBB confusion matrix](docs/figures/bbb_confusion_matrix.png)
-
-![BBB feature importance](docs/figures/bbb_feature_importance.png)
-
-These numbers are only a code validation check. The full project result should be reported after running `BBB_Martins`.
+These numbers are only a code validation check. Use the BBBP results above as the current project benchmark.
 
 ## Optional Docking
 
@@ -189,6 +219,7 @@ This project shows:
 
 - Therapeutics Data Commons: https://tdcommons.ai/
 - TDC BBB_Martins dataset: https://tdcommons.ai/single_pred_tasks/adme/#bbb-martins
+- MoleculeNet/DeepChem BBBP CSV: https://deepchemdata.s3-us-west-1.amazonaws.com/datasets/BBBP.csv
 - RDKit: https://www.rdkit.org/
 - scikit-learn: https://scikit-learn.org/
 - SHAP: https://shap.readthedocs.io/
